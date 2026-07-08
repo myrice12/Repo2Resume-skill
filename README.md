@@ -33,9 +33,28 @@ Repo2Resume 走第三条路：**真正去读你的代码**，把里面的技术�
 
 ---
 
-## 🚀 快速开始
+## 📦 安装
 
-这是一个 [Claude Code](https://claude.com/claude-code) skill。它就住在本仓库的 `.claude/skills/repo2resume/` 下——在本项目目录里启动 Claude Code，它会自动被发现。
+这是一个 [Claude Code](https://claude.com/claude-code) skill。skill 文件就在本仓库的 `.claude/skills/repo2resume/` 下，任选一种方式装：
+
+**方式一 · 全局可用（推荐）** —— 在任何项目目录都能调用
+
+```bash
+# 软链（随仓库 git pull 自动更新）
+ln -s "$(pwd)/.claude/skills/repo2resume" ~/.claude/skills/repo2resume
+# 或直接复制（独立副本）
+cp -r .claude/skills/repo2resume ~/.claude/skills/
+```
+
+**方式二 · 项目级** —— 仅在某个项目里可用
+
+把 `.claude/skills/repo2resume/` 放进目标项目的 `.claude/skills/`；或直接在本仓库目录启动 Claude Code（skill 已就位）。
+
+> 装完重启一下 Claude Code，确保 skill 被识别。也可以在会话里输入 `/repo2resume` 直接调用。
+
+---
+
+## 🚀 快速开始
 
 **用起来只需一句话：**
 
@@ -50,8 +69,6 @@ Repo2Resume 走第三条路：**真正去读你的代码**，把里面的技术�
 ```
 
 skill 会带你走完 6 步流程，**中途会暂停，给你一份「事实 + 待确认点」清单**。这一步请认真过——简历的诚信，就靠这道关。
-
-> 💡 想全局可用？把 `.claude/skills/repo2resume/` 整个目录复制或软链到 `~/.claude/skills/repo2resume/` 即可。
 
 ---
 
