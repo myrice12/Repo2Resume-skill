@@ -38,8 +38,8 @@ Repo2Resume 走第三条路：**真正去读你的代码**，把里面的技术�
 这是一个 [Claude Code](https://claude.com/claude-code) skill。
 
 ```bash
-# 克隆仓库（把 your-username 换成你自己的）
-git clone https://github.com/your-username/Repo2Resume-skill.git
+# 克隆仓库
+git clone https://github.com/myrice12/Repo2Resume-skill.git
 cd Repo2Resume-skill
 
 # 全局可用（推荐）：软链到用户级 skills 目录，随仓库更新自动同步
