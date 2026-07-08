@@ -40,6 +40,24 @@ is_nonsrc() {
   esac
 }
 
+# 判断文件是否为「生成物」（包管理器锁文件 / 构建缓存 / 压缩产物 / source map）。
+# 这类文件扩展名常是常见源码（.json/.js/.css），但本身是机器生成的，
+# 会让语言占比与代码量严重失真（如 package-lock.json 把项目统计成 json 为主）。
+# 故按 basename 整文件匹配排除——既不计入语言占比，也不计入代码量。
+# 注意：*.tsbuildinfo 扩展名长度 >6，靠这里的 basename 模式匹配排除，
+# 不依赖 is_nonsrc 的扩展名长度检查。
+# 参数：$1 = 文件 basename（如 package-lock.json）。返回：0=生成物，1=非生成物
+is_genfile() {
+  case "$1" in
+    # 精确名：包管理器锁文件
+    package-lock.json|npm-shrinkwrap.json|yarn.lock|pnpm-lock.yaml) return 0 ;;
+    poetry.lock|Pipfile.lock|Cargo.lock|go.sum|composer.lock|Gemfile.lock) return 0 ;;
+    # 模式：TS 增量构建缓存、压缩产物、source map
+    *.tsbuildinfo|*.min.js|*.min.css|*.min.mjs|*.map) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # 被分析的文件清单（git 仓库用跟踪文件，否则用 find 并排除噪声）
 tracked_files() {
   if git_repo; then
@@ -75,6 +93,9 @@ printf -- '- 名称: %s\n' "$name"
 stats="$(printf '%s\n' "$FILES" | while IFS= read -r f; do
   [ -z "$f" ] && continue
   [ -f "$f" ] || continue
+  # 先排除生成物（锁文件/构建缓存/压缩产物）：按 basename 整文件排除，
+  # 既不计入语言占比也不计入代码量——在扩展名检查之前判断。
+  is_genfile "$(basename "$f")" && continue
   lines=$(wc -l < "$f" 2>/dev/null | tr -dc '0-9')
   [ -n "$lines" ] || continue
   ext="${f##*.}"
@@ -122,6 +143,10 @@ fi
 # 5) 贡献者数（仅 git 仓库）
 if git_repo; then
   contribs=$(git shortlog -sn HEAD 2>/dev/null | wc -l | tr -dc '0-9')
+  # 某些环境下 shortlog 可能返回空/0，兜底用 git log 去重作者计数
+  if [ -z "$contribs" ] || [ "$contribs" = "0" ]; then
+    contribs=$(git log --format='%an' 2>/dev/null | sort -u | wc -l | tr -dc '0-9')
+  fi
   printf -- '- 贡献者: %s\n' "${contribs:-?}"
 fi
 

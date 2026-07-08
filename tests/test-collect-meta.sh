@@ -37,6 +37,13 @@ FIX="$(mktemp -d)"
   printf 'def test_add():\n    assert True\n' > tests/test_util.py
   # 二进制/资源文件：100 行 .png，应被排除出语言占比与代码量
   for i in $(seq 1 100); do printf 'binary-data-line-%d\n' "$i"; done > logo.png
+  # 生成物文件：package-lock.json（50 行，扩展名 .json）与 app.tsbuildinfo
+  # （30 行，TS 增量缓存）——扩展名是常见源码，但本身是机器生成物，
+  # 应被 is_genfile 按 basename 排除出语言占比与代码量
+  printf '{\n  "name": "demo-app",\n  "lockfileVersion": 3,\n' > package-lock.json
+  for i in $(seq 1 46); do printf '  "pkg-%d": "1.0.0",\n' "$i"; done >> package-lock.json
+  printf '}\n' >> package-lock.json
+  for i in $(seq 1 30); do printf '{"id":%d,"ver":1}\n' "$i"; done > app.tsbuildinfo
   git add -A
   git commit -qm "init"
   git commit -qm "second" --allow-empty
@@ -71,6 +78,20 @@ if [ "$code_num" -lt 100 ] 2>/dev/null; then
   printf '  ✓ 代码量排除二进制后 < 100（实际: %s）\n' "$code_num"
 else
   printf '  ✗ 代码量排除二进制后应 < 100（实际: %s）\n' "$code_num"; fail=1
+fi
+
+echo "--- 断言：生成物排除（package-lock.json 50 行 / app.tsbuildinfo 30 行） ---"
+# 代码量应 < 50：若 package-lock.json 的 50 行被错误计入，总量将 ≥50；排除后约为 13
+if [ "$code_num" -lt 50 ] 2>/dev/null; then
+  printf '  ✓ 代码量排除生成物后 < 50（实际: %s）\n' "$code_num"
+else
+  printf '  ✗ 代码量排除生成物后应 < 50（实际: %s）\n' "$code_num"; fail=1
+fi
+# 主要语言行：json 占比不得被 lock 文件主导（lock 计入时 json 会达 80%+）
+if printf '%s' "$lang_line" | grep -qE 'json\([89][0-9]%'; then
+  printf '  ✗ 主要语言 json 占比被 lock 文件主导（实际: %s）\n' "$lang_line"; fail=1
+else
+  printf '  ✓ 主要语言 json 占比未被 lock 文件主导\n'
 fi
 
 echo ""
