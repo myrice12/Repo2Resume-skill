@@ -35,6 +35,8 @@ FIX="$(mktemp -d)"
   printf '{}\n' > .eslintrc.json
   printf 'name: ci\n' > .github/workflows/ci.yml
   printf 'def test_add():\n    assert True\n' > tests/test_util.py
+  # 二进制/资源文件：100 行 .png，应被排除出语言占比与代码量
+  for i in $(seq 1 100); do printf 'binary-data-line-%d\n' "$i"; done > logo.png
   git add -A
   git commit -qm "init"
   git commit -qm "second" --allow-empty
@@ -53,6 +55,23 @@ assert_contains "tests 探测为 yes" "$OUT" "tests(✓)"
 assert_contains "lint 探测为 yes" "$OUT" "lint(✓)"
 assert_contains "依赖含 express" "$OUT" "express"
 assert_contains "目录结构含 src" "$OUT" "src"
+
+echo "--- 断言：二进制排除（logo.png 100 行） ---"
+# 主要语言行不得包含 png（png 应被 is_nonsrc 排除）
+lang_line="$(printf '%s\n' "$OUT" | grep '^- 主要语言:')"
+if printf '%s' "$lang_line" | grep -qiE '\bpng\b'; then
+  printf '  ✗ 主要语言排除了 png（实际: %s）\n' "$lang_line"; fail=1
+else
+  printf '  ✓ 主要语言不含 png\n'
+fi
+# 代码量应 < 100（若 png 的 100 行被错误计入，必 ≥100；排除后约为 13）
+code_num="$(printf '%s\n' "$OUT" | grep '^- 代码量:' | grep -oE '[0-9]+' | head -1)"
+code_num="${code_num:-0}"
+if [ "$code_num" -lt 100 ] 2>/dev/null; then
+  printf '  ✓ 代码量排除二进制后 < 100（实际: %s）\n' "$code_num"
+else
+  printf '  ✗ 代码量排除二进制后应 < 100（实际: %s）\n' "$code_num"; fail=1
+fi
 
 echo ""
 echo "=== 测试 2：非 git 目录 ==="

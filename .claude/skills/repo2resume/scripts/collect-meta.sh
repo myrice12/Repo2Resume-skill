@@ -17,6 +17,29 @@ cd "$TARGET_ABS" || exit 1
 has() { [ -e "$1" ]; }
 git_repo() { git rev-parse --is-inside-work-tree >/dev/null 2>&1; }
 
+# 判断扩展名是否为「非源码」（二进制/资源/生成物），这类文件不应计入
+# 语言占比与代码量。用扩展名黑名单而非 file 命令，零外部依赖。
+# 参数：$1 = 已小写化的扩展名（无点，如 png、pyc）。返回：0=非源码，1=源码
+is_nonsrc() {
+  case "$1" in
+    # 图片
+    gif|jpg|jpeg|png|ico|svg|webp|bmp|tiff|tif) return 0 ;;
+    # 二进制/编译产物
+    pdf|exe|dll|so|o|a|class|jar|war|pyo|pyc|wasm|node) return 0 ;;
+    # 压缩包
+    zip|tar|gz|rar|7z|tgz|bz2|xz) return 0 ;;
+    # 数据库
+    db|sqlite|sqlite3) return 0 ;;
+    # 快照/锁/映射/缓存/压缩产物
+    snap|lock|map|min|cache) return 0 ;;
+    # 字体
+    woff|woff2|ttf|otf|eot) return 0 ;;
+    # 媒体
+    mp3|mp4|avi|mov|wav|webm|flac|ogg) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # 被分析的文件清单（git 仓库用跟踪文件，否则用 find 并排除噪声）
 tracked_files() {
   if git_repo; then
@@ -57,6 +80,12 @@ stats="$(printf '%s\n' "$FILES" | while IFS= read -r f; do
   ext="${f##*.}"
   langok=0; langext=""
   if [ "$ext" != "$f" ] && [ "${#ext}" -le 6 ] && [[ "$ext" == [A-Za-z]* ]]; then
+    # 合法扩展名的文件：若是非源码（二进制/资源/生成物），整条跳过——
+    # 既不计入语言占比，也不计入代码量 total。
+    # 扩展名小写化后再比对（tr 兼容 bash 3.2，无 ${var,,}）
+    if is_nonsrc "$(printf '%s' "$ext" | tr 'A-Z' 'a-z')"; then
+      continue
+    fi
     langok=1; langext="$ext"
   fi
   printf '%s\t%s\t%s\n' "$langok" "$langext" "$lines"
