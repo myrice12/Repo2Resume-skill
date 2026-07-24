@@ -35,20 +35,24 @@ Repo2Resume 走第三条路：**真正去读你的代码**，把里面的技术�
 
 ## 📦 安装
 
-这是一个 [Claude Code](https://claude.com/claude-code) skill。
+这是一个 [Claude Code](https://claude.com/claude-code) skill。仓库根就是 skill 本体。
 
 ```bash
 # 克隆仓库
 git clone https://github.com/myrice12/Repo2Resume-skill.git
 cd Repo2Resume-skill
 
-# 全局可用（推荐）：软链到用户级 skills 目录，随仓库更新自动同步
-ln -s "$PWD/.claude/skills/repo2resume" ~/.claude/skills/repo2resume
-# 或直接复制为独立副本
-cp -r .claude/skills/repo2resume ~/.claude/skills/
+# 全局可用：复制 SKILL.md + 子目录到用户级 skills
+mkdir -p ~/.claude/skills/repo2resume
+cp SKILL.md scripts references ~/.claude/skills/repo2resume/
 ```
 
-只想在某个项目里用？把 `.claude/skills/repo2resume/` 放进那个项目的 `.claude/skills/` 即可。
+只想在某个项目里用？把这些文件放进那个项目的 `.claude/skills/repo2resume/` 即可：
+
+```bash
+mkdir -p .claude/skills/repo2resume
+cp SKILL.md scripts references .claude/skills/repo2resume/
+```
 
 > 装完重启 Claude Code 确保 skill 被识别，或在会话里输入 `/repo2resume` 直接调用。
 
@@ -96,19 +100,15 @@ skill 会带你走完 6 步流程，**中途会暂停，给你一份「事实 + 
 
 ```
 Repo2Resume-skill/
-├── .claude/skills/repo2resume/
-│   ├── SKILL.md                       # 主流程（6 步指令）
-│   ├── scripts/
-│   │   └── collect-meta.sh            # 确定性元信息采集（bash 3.2，零依赖）
-│   └── references/
-│       ├── highlight-dimensions.md    # 7 个亮点表述维度 + 句式
-│       ├── truthfulness-checklist.md  # 真实性把关清单（不编造底线）
-│       └── resume-template.md         # 中文项目经历模板 + 好/差示例
-├── tests/
-│   └── test-collect-meta.sh           # 自包含测试（19 断言）
-└── docs/superpowers/
-    ├── specs/                         # 设计规格
-    └── plans/                         # 实现计划
+├── README.md
+├── LICENSE                            # MIT
+├── SKILL.md                           # 主流程（6 步指令）
+├── scripts/
+│   └── collect-meta.sh                # 确定性元信息采集（bash 3.2，零依赖）
+└── references/
+    ├── highlight-dimensions.md        # 7 个亮点表述维度 + 句式
+    ├── truthfulness-checklist.md      # 真实性把关清单（不编造底线）
+    └── resume-template.md             # 中文项目经历模板 + 好/差示例
 ```
 
 ---
@@ -141,19 +141,15 @@ Repo2Resume-skill/
 ## 🧪 开发
 
 ```bash
-# 跑 collect-meta.sh 的测试
-bash tests/test-collect-meta.sh
-
 # 对任意项目采集元信息
-bash .claude/skills/repo2resume/scripts/collect-meta.sh /path/to/project
+bash scripts/collect-meta.sh /path/to/project
 ```
 
-设计规格与实现计划见 [`docs/superpowers/`](docs/superpowers/)。
-
+修改 `SKILL.md` 主流程前请先读 `references/` 下的三个文档，理解「可验证」这条核心约束的设计意图。
 ---
 
 ## 🤝 贡献
 
-欢迎提 Issue 和 PR。二次开发前建议先读 [`docs/superpowers/specs/`](docs/superpowers/specs/) 下的设计规格，理解「可验证」这条核心约束的设计意图。
+欢迎提 Issue 和 PR。
 
 Happy job hunting 🍀
